@@ -1,0 +1,1121 @@
+import java.awt.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.Statement;
+import java.util.ArrayList;
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import javax.swing.table.DefaultTableModel;
+
+public class DocenteUI extends JFrame {
+        private Connection conn;
+        private int idUsuarioDocente;
+
+    // =====================================================
+    // VARIABLES GLOBALES
+    // =====================================================
+
+    private CardLayout cardLayout;
+
+    private JPanel panelCentral;
+
+    private JTable tablaEstudiantes;
+
+    private JTable tablaPracticas;
+
+
+    private DefaultTableModel modeloEstudiantes;
+
+    private DefaultTableModel modeloPracticas;
+
+
+    private JLabel lblEstudiantes;
+
+    private JLabel lblPracticas;
+
+    private JLabel lblHoras;
+
+    private JLabel lblPendientes;
+
+    // =====================================================
+    // CONSTRUCTOR
+    // =====================================================
+    public DocenteUI(Connection conn) {
+        this(conn, 0);
+    }
+
+    public DocenteUI(Connection conn, int idUsuarioDocente) {
+        this.conn = conn;
+        this.idUsuarioDocente = idUsuarioDocente;
+        asegurarColumnasSeguimiento();
+
+        setTitle("DOCENTE EN MARCHA");
+
+        setSize(1400, 800);
+
+        setLocationRelativeTo(null);
+
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
+        setResizable(false);
+
+        // =====================================================
+
+        JPanel principal = new JPanel(
+                new BorderLayout()
+        );
+
+        // =====================================================
+        // SIDEBAR
+        // =====================================================
+
+        JPanel sidebar = new JPanel();
+
+        sidebar.setPreferredSize(
+                new Dimension(240,800)
+        );
+
+        sidebar.setBackground(
+                new Color(20,22,38)
+        );
+
+        sidebar.setLayout(
+                new BoxLayout(
+                        sidebar,
+                        BoxLayout.Y_AXIS
+                )
+        );
+
+        sidebar.setBorder(
+                new EmptyBorder(40,20,40,20)
+        );
+
+        // =====================================================
+
+        JLabel logo = new JLabel(
+                "<html><center>DOCENTE EN<br>MARCHA</center></html>"
+        );
+
+        logo.setForeground(Color.WHITE);
+
+        logo.setFont(
+                new Font(
+                        "Segoe UI",
+                        Font.BOLD,
+                        24
+                )
+        );
+
+        logo.setAlignmentX(
+                Component.CENTER_ALIGNMENT
+        );
+
+        // =====================================================
+        // BOTONES MENU
+        // =====================================================
+
+        JButton btnDashboard =
+                crearBotonMenu("Dashboard");
+
+        JButton btnEstudiantes =
+                crearBotonMenu("Estudiantes");
+
+        JButton btnPracticas =
+                crearBotonMenu("Prácticas");
+
+        JButton btnSalir =
+                crearBotonMenu("Cerrar sesión");
+
+        // =====================================================
+
+        sidebar.add(logo);
+
+        sidebar.add(Box.createRigidArea(
+                new Dimension(0,50)
+        ));
+
+        sidebar.add(btnDashboard);
+
+        sidebar.add(Box.createRigidArea(
+                new Dimension(0,15)
+        ));
+
+        sidebar.add(btnEstudiantes);
+
+        sidebar.add(Box.createRigidArea(
+                new Dimension(0,15)
+        ));
+
+        sidebar.add(btnPracticas);
+
+        sidebar.add(Box.createVerticalGlue());
+
+        sidebar.add(btnSalir);
+
+        // =====================================================
+        // PANEL CENTRAL
+        // =====================================================
+
+        cardLayout = new CardLayout();
+
+        panelCentral = new JPanel(cardLayout);
+
+        JPanel dashboard =
+                crearDashboard();
+
+        JPanel estudiantes =
+                crearPanelEstudiantes();
+
+        JPanel practicas =
+                crearPanelPracticas();
+
+        // =====================================================
+
+        panelCentral.add(
+                dashboard,
+                "dashboard"
+        );
+
+        panelCentral.add(
+                estudiantes,
+                "estudiantes"
+        );
+
+        panelCentral.add(
+                practicas,
+                "practicas"
+        );
+
+        // =====================================================
+        // EVENTOS BOTONES
+        // =====================================================
+
+        btnDashboard.addActionListener(e ->
+                cardLayout.show(
+                        panelCentral,
+                        "dashboard"
+                )
+        );
+
+        btnEstudiantes.addActionListener(e ->
+                cardLayout.show(
+                        panelCentral,
+                        "estudiantes"
+                )
+        );
+
+        btnPracticas.addActionListener(e ->
+                cardLayout.show(
+                        panelCentral,
+                        "practicas"
+                )
+        );
+
+        btnSalir.addActionListener(e -> {
+
+            int opcion =
+                    JOptionPane.showConfirmDialog(
+                            this,
+                            "¿Desea cerrar sesión?",
+                            "Confirmar",
+                            JOptionPane.YES_NO_OPTION
+                    );
+
+            if(opcion ==
+                    JOptionPane.YES_OPTION){
+
+                LoginUI.mostrarLogin();
+                dispose();
+            }
+        });
+
+        // =====================================================
+
+        principal.add(
+                sidebar,
+                BorderLayout.WEST
+        );
+
+        principal.add(
+                panelCentral,
+                BorderLayout.CENTER
+        );
+
+        add(principal);
+
+        // =====================================================
+        // TODO INICIA EN CERO
+        // =====================================================
+
+        actualizarContadores();
+    }
+
+    // =====================================================
+    // DASHBOARD
+    // =====================================================
+
+    private JPanel crearDashboard(){
+
+        JPanel panel = new JPanel(
+                new BorderLayout()
+        );
+
+        panel.setBackground(
+                new Color(240,242,247)
+        );
+
+        panel.setBorder(
+                new EmptyBorder(30,30,30,30)
+        );
+
+        JLabel titulo = new JLabel(
+                "Dashboard Docente"
+        );
+
+        titulo.setFont(
+                new Font(
+                        "Segoe UI",
+                        Font.BOLD,
+                        34
+                )
+        );
+
+        // =====================================================
+
+        JPanel cards = new JPanel(
+                new GridLayout(2,1,0,20)
+        );
+
+        cards.setOpaque(false);
+
+        lblEstudiantes = new JLabel("0");
+
+        lblPracticas = new JLabel("0");
+
+        lblHoras = new JLabel("0");
+
+        lblPendientes = new JLabel("0");
+
+        // =====================================================
+        // CARDS DINAMICAS
+        // =====================================================
+
+        cards.add(
+                crearCard(
+                        "Estudiantes",
+                        lblEstudiantes,
+                        "👨‍🎓",
+                        new Color(220,230,245),
+                        "estudiantes"
+                )
+        );
+
+        cards.add(
+                crearCard(
+                        "Prácticas",
+                        lblPracticas,
+                        "📚",
+                        new Color(225,235,215),
+                        "practicas"
+                )
+        );
+
+        JPanel arriba = new JPanel(
+                new BorderLayout()
+        );
+
+        arriba.setOpaque(false);
+
+        arriba.add(
+                titulo,
+                BorderLayout.NORTH
+        );
+
+        arriba.add(
+                cards,
+                BorderLayout.CENTER
+        );
+
+        panel.add(
+                arriba,
+                BorderLayout.CENTER
+        );
+
+        return panel;
+    }
+
+    // =====================================================
+    // PANEL ESTUDIANTES
+    // =====================================================
+
+    private JPanel crearPanelEstudiantes(){
+
+        JPanel panel = new JPanel(
+                new BorderLayout()
+        );
+
+        panel.setBackground(Color.WHITE);
+
+        panel.setBorder(
+                new EmptyBorder(25,25,25,25)
+        );
+
+        JLabel titulo = new JLabel(
+                "Estudiantes asignados"
+        );
+
+        titulo.setFont(
+                new Font(
+                        "Segoe UI",
+                        Font.BOLD,
+                        30
+                )
+        );
+
+        String[] columnas = {
+
+                "ID_OCULTO",
+
+                "Nombre",
+
+                "Cédula",
+
+                "Horas",
+
+                "Estado"
+        };
+
+        modeloEstudiantes = new DefaultTableModel(
+                columnas,
+                0
+        );
+
+        tablaEstudiantes = new JTable(modeloEstudiantes);
+        tablaEstudiantes.getColumnModel().getColumn(0).setMinWidth(0);
+        tablaEstudiantes.getColumnModel().getColumn(0).setMaxWidth(0);
+        tablaEstudiantes.getColumnModel().getColumn(0).setWidth(0);
+
+        tablaEstudiantes.setRowHeight(35);
+
+        JScrollPane scroll =
+                new JScrollPane(tablaEstudiantes);
+
+        JButton btnEditar =
+                crearBotonAccion(
+                        "Editar progreso"
+                );
+
+        JButton btnAsignarPractica =
+                crearBotonAccion(
+                        "Asignar práctica"
+                );
+
+        JPanel acciones = new JPanel(
+                new FlowLayout(
+                        FlowLayout.LEFT
+                )
+        );
+
+        acciones.setBackground(Color.WHITE);
+
+        btnEditar.addActionListener(e -> {
+
+            int fila =
+                    tablaEstudiantes.getSelectedRow();
+
+            if(fila == -1){
+
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Seleccione un estudiante"
+                );
+
+                return;
+            }
+
+            String horas =
+                    JOptionPane.showInputDialog(
+                            this,
+                            "Horas realizadas"
+                    );
+
+            String estado =
+                    JOptionPane.showInputDialog(
+                            this,
+                            "Estado"
+                    );
+
+            if(horas != null &&
+                    estado != null){
+
+                modeloEstudiantes.setValueAt(
+                        horas,
+                        fila,
+                        3
+                );
+
+                modeloEstudiantes.setValueAt(
+                        estado,
+                        fila,
+                        4
+                );
+
+                guardarHorasEstudiante(fila, horas);
+                actualizarContadores();
+            }
+        });
+
+        btnAsignarPractica.addActionListener(e -> asignarPracticaEstudiante());
+
+        acciones.add(btnEditar);
+        acciones.add(btnAsignarPractica);
+
+        panel.add(
+                titulo,
+                BorderLayout.NORTH
+        );
+
+        panel.add(
+                scroll,
+                BorderLayout.CENTER
+        );
+
+        panel.add(
+                acciones,
+                BorderLayout.SOUTH
+        );
+
+        cargarEstudiantesDocente();
+
+        return panel;
+    }
+
+    // =====================================================
+    // PANEL PRACTICAS
+    // =====================================================
+
+    private JPanel crearPanelPracticas(){
+
+    JPanel panel = new JPanel(new BorderLayout());
+    panel.setBackground(Color.WHITE);
+    panel.setBorder(new EmptyBorder(25,25,25,25));
+
+    JLabel titulo = new JLabel("Mis Prácticas Asignadas");
+    titulo.setFont(new Font("Segoe UI", Font.BOLD, 30));
+
+    String[] columnas = {"ID_OCULTO", "Nombre Práctica", "Semestre", "Horas", "Tipo", "Estado"};
+
+    modeloPracticas = new DefaultTableModel(columnas, 0);
+    tablaPracticas = new JTable(modeloPracticas);
+    tablaPracticas.getColumnModel().getColumn(0).setMinWidth(0);
+    tablaPracticas.getColumnModel().getColumn(0).setMaxWidth(0);
+    tablaPracticas.getColumnModel().getColumn(0).setWidth(0);
+    tablaPracticas.getColumnModel().getColumn(1).setPreferredWidth(260);
+    tablaPracticas.getColumnModel().getColumn(2).setPreferredWidth(80);
+    tablaPracticas.getColumnModel().getColumn(3).setPreferredWidth(80);
+    tablaPracticas.getColumnModel().getColumn(4).setPreferredWidth(140);
+    tablaPracticas.getColumnModel().getColumn(5).setPreferredWidth(120);
+    tablaPracticas.setRowHeight(40);
+
+    JScrollPane scroll = new JScrollPane(tablaPracticas);
+
+    JPanel acciones = new JPanel(new FlowLayout(FlowLayout.LEFT));
+    JButton btnAbrirCerrar = crearBotonAccion("Abrir / Cerrar Práctica");
+
+    btnAbrirCerrar.addActionListener(e -> abrirCerrarPractica());
+
+    acciones.add(btnAbrirCerrar);
+
+    panel.add(titulo, BorderLayout.NORTH);
+    panel.add(scroll, BorderLayout.CENTER);
+    panel.add(acciones, BorderLayout.SOUTH);
+
+    cargarPracticasDocente();
+
+    return panel;
+}
+
+    // =====================================================
+    // CARD DINAMICA
+    // =====================================================
+
+    private JPanel crearCard(
+            String titulo,
+            JLabel valor,
+            String icono,
+            Color color,
+            String destino
+    ){
+
+        JPanel card = new JPanel(
+                new BorderLayout()
+        );
+
+        card.setBackground(color);
+
+        card.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(
+                                new Color(220,220,220)
+                        ),
+                        new EmptyBorder(20,20,20,20)
+                )
+        );
+
+        card.setCursor(
+                new Cursor(Cursor.HAND_CURSOR)
+        );
+
+        // =====================================================
+        // CLICK DINAMICO
+        // =====================================================
+
+        card.addMouseListener(
+                new java.awt.event.MouseAdapter() {
+
+                    @Override
+                    public void mouseEntered(
+                            java.awt.event.MouseEvent evt
+                    ){
+
+                        card.setBorder(
+                                BorderFactory.createCompoundBorder(
+                                        BorderFactory.createLineBorder(
+                                                new Color(60,60,60),
+                                                2
+                                        ),
+                                        new EmptyBorder(18,18,18,18)
+                                )
+                        );
+                    }
+
+                    @Override
+                    public void mouseExited(
+                            java.awt.event.MouseEvent evt
+                    ){
+
+                        card.setBorder(
+                                BorderFactory.createCompoundBorder(
+                                        BorderFactory.createLineBorder(
+                                                new Color(220,220,220)
+                                        ),
+                                        new EmptyBorder(20,20,20,20)
+                                )
+                        );
+                    }
+
+                    @Override
+                    public void mouseClicked(
+                            java.awt.event.MouseEvent evt
+                    ){
+
+                        cardLayout.show(
+                                panelCentral,
+                                destino
+                        );
+                    }
+                }
+        );
+
+        JLabel lblTitulo =
+                new JLabel(titulo);
+
+        lblTitulo.setFont(
+                new Font(
+                        "Segoe UI",
+                        Font.BOLD,
+                        22
+                )
+        );
+
+        valor.setFont(
+                new Font(
+                        "Segoe UI",
+                        Font.BOLD,
+                        48
+                )
+        );
+
+        JLabel lblIcono =
+                new JLabel(icono);
+
+        lblIcono.setFont(
+                new Font(
+                        "Segoe UI Emoji",
+                        Font.PLAIN,
+                        46
+                )
+        );
+
+        JPanel textos = new JPanel();
+
+        textos.setOpaque(false);
+
+        textos.setLayout(
+                new BoxLayout(
+                        textos,
+                        BoxLayout.Y_AXIS
+                )
+        );
+
+        textos.add(lblTitulo);
+
+        textos.add(Box.createRigidArea(
+                new Dimension(0,15)
+        ));
+
+        textos.add(valor);
+
+        card.add(
+                textos,
+                BorderLayout.WEST
+        );
+
+        card.add(
+                lblIcono,
+                BorderLayout.EAST
+        );
+
+        return card;
+    }
+
+    // =====================================================
+    // BOTON MENU
+    // =====================================================
+
+    private JButton crearBotonMenu(
+            String texto
+    ){
+
+        JButton boton = new JButton(texto);
+
+        boton.setMaximumSize(
+                new Dimension(200,50)
+        );
+
+        boton.setPreferredSize(
+                new Dimension(200,50)
+        );
+
+        boton.setAlignmentX(
+                Component.CENTER_ALIGNMENT
+        );
+
+        boton.setBackground(
+                new Color(50,52,70)
+        );
+
+        boton.setForeground(Color.WHITE);
+
+        boton.setFocusPainted(false);
+
+        boton.setFont(
+                new Font(
+                        "Segoe UI",
+                        Font.PLAIN,
+                        16
+                )
+        );
+
+        boton.setCursor(
+                new Cursor(Cursor.HAND_CURSOR)
+        );
+
+        boton.setBorder(
+                BorderFactory.createLineBorder(
+                        new Color(120,125,145)
+                )
+        );
+
+        return boton;
+    }
+
+    // =====================================================
+    // BOTON ACCION
+    // =====================================================
+
+    private JButton crearBotonAccion(
+            String texto
+    ){
+
+        JButton boton = new JButton(texto);
+
+        boton.setBackground(
+                new Color(45,45,45)
+        );
+
+        boton.setForeground(Color.WHITE);
+
+        boton.setFocusPainted(false);
+
+        boton.setCursor(
+                new Cursor(Cursor.HAND_CURSOR)
+        );
+
+        boton.setFont(
+                new Font(
+                        "Segoe UI",
+                        Font.BOLD,
+                        14
+                )
+        );
+
+        return boton;
+    }
+
+    // =====================================================
+    // CONTADORES
+    // =====================================================
+
+    private void actualizarContadores(){
+
+        lblEstudiantes.setText(
+                String.valueOf(
+                        modeloEstudiantes.getRowCount()
+                )
+        );
+
+        lblPracticas.setText(
+                String.valueOf(
+                        modeloPracticas.getRowCount()
+                )
+        );
+
+        int horas = 0;
+
+        for(int i = 0;
+            i < modeloEstudiantes.getRowCount();
+            i++){
+
+            try{
+
+                horas += Integer.parseInt(
+                        modeloEstudiantes
+                                .getValueAt(i,3)
+                                .toString()
+                );
+
+            }catch(Exception ignored){}
+        }
+
+        lblHoras.setText(
+                String.valueOf(horas)
+        );
+
+        lblPendientes.setText(
+                "0"
+        );
+    }
+
+    private void asegurarColumnasSeguimiento() {
+        if (conn == null) {
+            return;
+        }
+
+        try {
+            Statement st = conn.createStatement();
+            st.executeUpdate("ALTER TABLE GRUPO_ESTUDIANTE ADD (HORAS_ACTUALES NUMBER DEFAULT 0)");
+            st.close();
+        } catch(Exception ignored){}
+    }
+
+    private void guardarHorasEstudiante(int fila, String horas) {
+        if (conn == null) {
+            return;
+        }
+
+        try {
+            int idEstudiante = Integer.parseInt(
+                    modeloEstudiantes.getValueAt(fila,0).toString()
+            );
+
+            PreparedStatement ps = conn.prepareStatement(
+                    "UPDATE GRUPO_ESTUDIANTE SET HORAS_ACTUALES=? WHERE ID_ESTUDIANTE=?"
+            );
+            ps.setInt(1, Integer.parseInt(horas));
+            ps.setInt(2, idEstudiante);
+            ps.executeUpdate();
+            ps.close();
+
+        } catch(Exception e){
+            e.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Error al guardar horas del estudiante");
+        }
+    }
+
+    private void asignarPracticaEstudiante() {
+        int fila = tablaEstudiantes.getSelectedRow();
+
+        if(fila == -1){
+            JOptionPane.showMessageDialog(this, "Seleccione un estudiante");
+            return;
+        }
+
+        try {
+            int idEstudiante = Integer.parseInt(
+                    modeloEstudiantes.getValueAt(fila,0).toString()
+            );
+
+            ArrayList<Integer> idsPracticas = new ArrayList<>();
+            JComboBox<String> comboPracticas = new JComboBox<>();
+
+            String sqlPracticas =
+                    "SELECT P.ID_PRACTICA, P.NOMBRE_PRACTICA " +
+                    "FROM PRACTICA P " +
+                    "LEFT JOIN DOCENTE D ON P.ID_DOCENTE = D.ID_DOCENTE " +
+                    "WHERE (? = 0 OR D.ID_USUARIO = ?) " +
+                    "ORDER BY P.NOMBRE_PRACTICA";
+
+            PreparedStatement psPracticas = conn.prepareStatement(sqlPracticas);
+            psPracticas.setInt(1, idUsuarioDocente);
+            psPracticas.setInt(2, idUsuarioDocente);
+            ResultSet rsPracticas = psPracticas.executeQuery();
+
+            while(rsPracticas.next()){
+                idsPracticas.add(rsPracticas.getInt("ID_PRACTICA"));
+                comboPracticas.addItem(rsPracticas.getString("NOMBRE_PRACTICA"));
+            }
+
+            rsPracticas.close();
+            psPracticas.close();
+
+            if(idsPracticas.isEmpty()){
+                JOptionPane.showMessageDialog(this, "No hay prácticas disponibles");
+                return;
+            }
+
+            int opcion = JOptionPane.showConfirmDialog(
+                    this,
+                    comboPracticas,
+                    "Asignar práctica",
+                    JOptionPane.OK_CANCEL_OPTION
+            );
+
+            if(opcion != JOptionPane.OK_OPTION){
+                return;
+            }
+
+            int idPractica = idsPracticas.get(comboPracticas.getSelectedIndex());
+
+            PreparedStatement psDocente = conn.prepareStatement(
+                    "SELECT D.ID_DOCENTE FROM DOCENTE D " +
+                    "JOIN PRACTICA P ON P.ID_DOCENTE = D.ID_DOCENTE " +
+                    "WHERE P.ID_PRACTICA=?"
+            );
+            psDocente.setInt(1, idPractica);
+            ResultSet rsDocente = psDocente.executeQuery();
+
+            int idDocente = 0;
+            if(rsDocente.next()){
+                idDocente = rsDocente.getInt("ID_DOCENTE");
+            }
+
+            rsDocente.close();
+            psDocente.close();
+
+            if(idDocente == 0){
+                JOptionPane.showMessageDialog(this, "La práctica no tiene docente asignado");
+                return;
+            }
+
+            PreparedStatement psGrupoExistente = conn.prepareStatement(
+                    "SELECT ID_GRUPO FROM GRUPO_PRACTICA WHERE ID_PRACTICA=? AND ID_DOCENTE=?"
+            );
+            psGrupoExistente.setInt(1, idPractica);
+            psGrupoExistente.setInt(2, idDocente);
+            ResultSet rsGrupoExistente = psGrupoExistente.executeQuery();
+
+            int idGrupo = 0;
+            if(rsGrupoExistente.next()){
+                idGrupo = rsGrupoExistente.getInt("ID_GRUPO");
+            }
+
+            rsGrupoExistente.close();
+            psGrupoExistente.close();
+
+            if(idGrupo == 0){
+                Statement st = conn.createStatement();
+                ResultSet rsNuevoGrupo = st.executeQuery("SELECT NVL(MAX(ID_GRUPO),0)+1 FROM GRUPO_PRACTICA");
+                if(rsNuevoGrupo.next()){
+                    idGrupo = rsNuevoGrupo.getInt(1);
+                }
+                rsNuevoGrupo.close();
+                st.close();
+
+                PreparedStatement psNuevoGrupo = conn.prepareStatement(
+                        "INSERT INTO GRUPO_PRACTICA (ID_GRUPO, NOMBRE_GRUPO, ID_PRACTICA, ID_DOCENTE) VALUES (?, ?, ?, ?)"
+                );
+                psNuevoGrupo.setInt(1, idGrupo);
+                psNuevoGrupo.setString(2, "GRUPO " + idGrupo);
+                psNuevoGrupo.setInt(3, idPractica);
+                psNuevoGrupo.setInt(4, idDocente);
+                psNuevoGrupo.executeUpdate();
+                psNuevoGrupo.close();
+            }
+
+            PreparedStatement psExiste = conn.prepareStatement(
+                    "SELECT COUNT(*) FROM GRUPO_ESTUDIANTE WHERE ID_GRUPO=? AND ID_ESTUDIANTE=?"
+            );
+            psExiste.setInt(1, idGrupo);
+            psExiste.setInt(2, idEstudiante);
+            ResultSet rsExiste = psExiste.executeQuery();
+
+            int existe = 0;
+            if(rsExiste.next()){
+                existe = rsExiste.getInt(1);
+            }
+
+            rsExiste.close();
+            psExiste.close();
+
+            if(existe == 0){
+                PreparedStatement psAsignar = conn.prepareStatement(
+                        "INSERT INTO GRUPO_ESTUDIANTE (ID_GRUPO, ID_ESTUDIANTE, HORAS_ACTUALES) VALUES (?, ?, 0)"
+                );
+                psAsignar.setInt(1, idGrupo);
+                psAsignar.setInt(2, idEstudiante);
+                psAsignar.executeUpdate();
+                psAsignar.close();
+            }
+
+            JOptionPane.showMessageDialog(this, "Práctica asignada correctamente");
+            cargarEstudiantesDocente();
+
+        } catch(Exception e){
+            e.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Error al asignar práctica");
+        }
+    }
+
+    private void cargarEstudiantesDocente() {
+    if (conn == null) {
+        return;
+    }
+
+    try {
+        modeloEstudiantes.setRowCount(0);
+
+        asegurarColumnasSeguimiento();
+
+        String sql = "SELECT E.ID_ESTUDIANTE, E.NOMBRE, E.DOCUMENTO, NVL(MAX(GE.HORAS_ACTUALES), 0) AS HORAS_ACTUALES " +
+                     "FROM ESTUDIANTE E " +
+                     "JOIN DOCENTE D ON E.ID_DOCENTE = D.ID_DOCENTE " +
+                     "LEFT JOIN GRUPO_ESTUDIANTE GE ON E.ID_ESTUDIANTE = GE.ID_ESTUDIANTE " +
+                     "WHERE (? = 0 OR D.ID_USUARIO = ?) " +
+                     "GROUP BY E.ID_ESTUDIANTE, E.NOMBRE, E.DOCUMENTO " +
+                     "ORDER BY E.NOMBRE";
+
+        PreparedStatement ps = conn.prepareStatement(sql);
+        ps.setInt(1, idUsuarioDocente);
+        ps.setInt(2, idUsuarioDocente);
+
+        ResultSet rs = ps.executeQuery();
+
+        while(rs.next()){
+            modeloEstudiantes.addRow(new Object[]{
+                rs.getInt("ID_ESTUDIANTE"),
+                rs.getString("NOMBRE"),
+                rs.getString("DOCUMENTO"),
+                rs.getInt("HORAS_ACTUALES"),
+                "Pendiente"
+            });
+        }
+
+        rs.close();
+        ps.close();
+        actualizarContadores();
+
+    } catch(Exception e){
+        e.printStackTrace();
+    }
+}
+
+    private void cargarPracticasDocente() {
+    if (conn == null) {
+        JOptionPane.showMessageDialog(this, "Error: No hay conexión");
+        return;
+    }
+
+    try {
+        modeloPracticas.setRowCount(0);
+
+        String sql = "SELECT P.ID_PRACTICA, P.NOMBRE_PRACTICA, P.SEMESTRE, P.HORAS_REQ, P.TIPO_PRACTICA, " +
+                     "NVL(P.ESTADO, 'Abierta') AS ESTADO " +
+                     "FROM PRACTICA P " +
+                     "LEFT JOIN DOCENTE D ON P.ID_DOCENTE = D.ID_DOCENTE " +
+                     "WHERE (? = 0 OR D.ID_USUARIO = ?) " +
+                     "ORDER BY P.ID_PRACTICA DESC";
+
+        PreparedStatement ps = conn.prepareStatement(sql);
+        ps.setInt(1, idUsuarioDocente);
+        ps.setInt(2, idUsuarioDocente);
+        ResultSet rs = ps.executeQuery();
+
+        while(rs.next()){
+            modeloPracticas.addRow(new Object[]{
+                rs.getInt("ID_PRACTICA"),
+                rs.getString("NOMBRE_PRACTICA"),
+                rs.getInt("SEMESTRE"),
+                rs.getInt("HORAS_REQ"),
+                rs.getString("TIPO_PRACTICA"),
+                rs.getString("ESTADO")
+            });
+        }
+
+        rs.close();
+        ps.close();
+
+    } catch(Exception e){
+        e.printStackTrace();
+    }
+}
+// =====================================================
+// ABRIR / CERRAR PRÁCTICA
+// =====================================================
+private void abrirCerrarPractica() {
+    int fila = tablaPracticas.getSelectedRow();
+    if (fila == -1) {
+        JOptionPane.showMessageDialog(this, "Selecciona una práctica");
+        return;
+    }
+
+    int idPractica = (int) modeloPracticas.getValueAt(fila, 0);
+    String nombre = (String) modeloPracticas.getValueAt(fila, 1);
+    String estadoActual = (String) modeloPracticas.getValueAt(fila, 5);
+
+    String nuevoEstado = estadoActual.equals("Abierta") ? "Cerrada" : "Abierta";
+
+    int confirm = JOptionPane.showConfirmDialog(this,
+        "Práctica: " + nombre + "\n\n¿Cambiar estado a: " + nuevoEstado + "?",
+        "Cambiar Estado", JOptionPane.YES_NO_OPTION);
+
+    if (confirm == JOptionPane.YES_OPTION) {
+        try {
+            String sql = "UPDATE PRACTICA SET ESTADO = ? WHERE ID_PRACTICA = ?";
+            PreparedStatement ps = conn.prepareStatement(sql);
+            ps.setString(1, nuevoEstado);
+            ps.setInt(2, idPractica);
+            ps.executeUpdate();
+
+            JOptionPane.showMessageDialog(this, "Estado cambiado a: " + nuevoEstado);
+            cargarPracticasDocente(); // Recargar tabla
+
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Error al cambiar estado");
+        }
+    }
+}
+
+    // =====================================================
+    // MAIN
+    // =====================================================
+
+    public static void main(String[] args) {
+    // Solo para pruebas (sin conexión real)
+    SwingUtilities.invokeLater(() -> {
+        // new DocenteUI(null).setVisible(true);
+    });
+}
+}

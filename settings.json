@@ -1,0 +1,48 @@
+import java.sql.*;
+
+public class PracticaDAO {
+    private Connection conn;
+
+    public PracticaDAO(Connection conn) {
+        this.conn = conn;
+    }
+
+    public void insertarPractica(int id, String nombre, int semestre, int horas, String tipo) {
+        String sql = "INSERT INTO practica (id_practica, nombre_practica, semestre, horas_req, tipo_practica) VALUES (?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            ps.setString(2, nombre);
+            ps.setInt(3, semestre);
+            ps.setInt(4, horas);
+            ps.setString(5, tipo);
+            ps.executeUpdate();
+            System.out.println("Práctica insertada");
+        } catch (SQLException e) {
+            System.err.println(e.getMessage());
+        }
+    }
+    public void listar() {
+    String sql = "SELECT * FROM practica";
+    try (Statement st = conn.createStatement();
+         ResultSet rs = st.executeQuery(sql)) {
+
+        while (rs.next()) {
+            System.out.println(rs.getInt("id_practica") + " - " + rs.getString("nombre_practica"));
+        }
+
+    } catch (SQLException e) {
+        e.printStackTrace();
+    }
+}
+
+public void eliminar(int id) {
+    String sql = "DELETE FROM practica WHERE id_practica = ?";
+    try (PreparedStatement ps = conn.prepareStatement(sql)) {
+        ps.setInt(1, id);
+        ps.executeUpdate();
+        System.out.println("Práctica eliminada");
+    } catch (SQLException e) {
+        e.printStackTrace();
+    }
+}
+}
